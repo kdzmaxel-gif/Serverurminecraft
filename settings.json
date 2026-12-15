@@ -6,8 +6,8 @@
     "type": "offline"
   },
   "server": {
-    "ip": "laypado.aternos.me",
-    "port": 53721,
+    "ip": "ruinedsmps2.aternos.me",
+    "port": 61077,
     "version": "",
     "try-creative": false
   },
