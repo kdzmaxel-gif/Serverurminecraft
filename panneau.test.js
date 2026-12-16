@@ -1,0 +1,25 @@
+const {controller,server}=require('./panneau')
+const {EventEmitter}=require('node:events')
+const assert=require('node:assert/strict')
+const test=require('node:test')
+test('commandes protégées, session unique, coupure, arrêt et expulsion',async t=>{
+ let c,n=0
+ const jobs=new Set()
+ const bot=controller(()=>{n++;c=new EventEmitter();c.end=()=>c.emit('end');return c},
+ (fn,ms)=>{const j={fn,ms};jobs.add(j);return j},j=>jobs.delete(j))
+ const app=server(bot,'test',{server:{ip:'localhost',port:1},'bot-account':{username:'Test'}})
+ await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve))
+ t.after(()=>app.close())
+ const url='http://127.0.0.1:'+app.address().port
+ const post=path=>fetch(url+path,{method:'POST',headers:{Authorization:'Bearer test'}})
+ new Function((await (await fetch(url)).text()).split('<script>')[1].split('</script>')[0])
+ assert.equal((await fetch(url+'/start',{method:'POST'})).status,401)
+ assert.equal(n,0)
+ await post('/start');await post('/start');assert.equal(n,1)
+ c.emit('spawn');assert.equal(bot.state().status,'En ligne')
+ c.emit('end');c.emit('end');assert.equal(jobs.size,1)
+ const [job]=jobs;assert.equal(job.ms,2000);jobs.delete(job);job.fn()
+ assert.equal(n,2);c.emit('end');await post('/stop');assert.equal(jobs.size,0)
+ await post('/start');c.emit('kicked');assert.equal(bot.state().active,false)
+ assert.equal(jobs.size,0)
+})
