@@ -1,0 +1,44 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RuinedSMP · Console</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10171d;color:#eef6fa;font:16px system-ui;display:grid;place-items:center;min-height:100vh}main{width:min(92%,600px);padding:36px 0}header{display:flex;gap:14px;align-items:center;font-weight:800;font-size:23px}svg{width:44px}section{margin:28px 0;padding:clamp(18px,5vw,36px);background:#19242c;border:1px solid #33434e;border-radius:20px}small{color:#a7bbc6;font:12px monospace;letter-spacing:1.6px}h1{font-size:clamp(26px,6vw,40px);margin:10px 0}p,label{color:#b4c6cf;line-height:1.55}input,button{display:block;width:100%;padding:15px;border-radius:10px;border:1px solid #42535d;font:inherit;margin:10px 0;background:#10171d;color:white}button{background:#83e5bb;color:#10271e;font-weight:bold;cursor:pointer;border:none}button:disabled{opacity:.5}#exit{background:transparent;color:#bfd0db}strong{font:18px monospace}hr{border:none;border-top:1px solid #394851;margin:24px 0}footer{font-size:14px;color:#a6b9c3}[hidden]{display:none!important}
+</style><main><header><svg viewBox="0 0 40 44"><path fill="#8feeca" d="M1 11 20 1 39 11 20 21Z"/><path fill="#469e83" d="M1 13 19 23V43L1 33Z"/><path fill="#297362" d="M21 23 39 13V33L21 43Z"/></svg>RuinedSMP</header>
+<section><small>CONSOLE MINECRAFT</small><h1 id="status" aria-live="polite">Accès privé</h1>
+<form id="login"><label>Clé de gestion<input type="password" required id="key" autocomplete="current-password"></label><button>Ouvrir la console</button></form>
+<div hidden id="panel"><p id="address"></p><hr><small>SESSION DU BOT</small><p><strong id="duration"></strong></p><p id="detail"></p><button id="action"></button><button id="exit">Fermer la console</button></div></section>
+<footer>Fermer cette page laisse le programme actif tant que son hébergement fonctionne.</footer></main>
+<script>
+const el=id=>document.getElementById(id)
+let token='',busy=false,active=false
+function logout(){
+ token=''; el('panel').hidden=true;el('login').hidden=false;el('status').textContent='Accès privé'
+}
+async function refresh(route='state'){
+ if(busy||!token)return
+ busy=true
+ if(route!=='state')el('action').disabled=true
+ const session=token
+ try{
+ const r=await fetch('/'+route,{method:route==='state'?'GET':'POST',headers:{Authorization:'Bearer '+session},signal:AbortSignal.timeout(6000)})
+ if(session!==token)return
+ if(r.status===401){logout();el('status').textContent='Clé refusée';return}
+ if(!r.ok)throw Error()
+ const d=await r.json()
+ if(session!==token)return
+ el('panel').hidden=false;el('login').hidden=true
+ el('status').textContent=d.status
+ el('status').style.color=d.status==='En ligne'?'#83e5bb':''
+ el('address').textContent=d.name+' · '+d.address
+ el('duration').textContent=Math.floor(d.duration/3600)+' h '+Math.floor(d.duration/60)%60+' min '+d.duration%60+' s'
+ el('detail').textContent=d.attempts?'Tentative '+d.attempts+(d.wait?' dans '+d.wait+' s':' en cours'):'Dernière vérification à '+new Date().toLocaleTimeString('fr-FR')
+ active=d.active;el('action').textContent=active?'Arrêter le bot':'Mettre en ligne'
+ el('action').style.background=active?'#ffb9aa':''
+ el('action').disabled=false
+ }catch{if(session===token){el('status').textContent='État inconnu';el('status').style.color='';el('action').disabled=true;el('detail').textContent='Console inaccessible';el('duration').textContent='—'}}
+ finally{busy=false}
+}
+el('login').onsubmit=e=>{e.preventDefault();token=el('key').value;el('key').value='';refresh()}
+el('exit').onclick=logout
+el('action').onclick=()=>refresh(active?'stop':'start')
+setInterval(()=>refresh(),2000)
+</script></html>
