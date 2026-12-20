@@ -6,8 +6,8 @@
     "type": "offline"
   },
   "server": {
-    "ip": "ruinedsmps2.aternos.me",
-    "port": 61077,
+    "ip": "guildsmpv1.aternos.me",
+    "port": 26449,
     "version": "",
     "try-creative": false
   },
